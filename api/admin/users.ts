@@ -193,11 +193,17 @@ async function listAudit(db: any, query: any) {
       l.id,l.created_at AS timestamp,l.actor_role,l.action,l.target_type,l.target_id,l.ip_address,
       l.before_json,l.after_json,
       COALESCE(actor.name,'Hệ thống') AS actor_name,
-      actor.email AS actor_email
+      actor.email AS actor_email,
+      COALESCE(target_user.name, target_class.code) AS target_label
     FROM audit_logs l
     LEFT JOIN app_users actor ON actor.id=l.actor_id
+    LEFT JOIN app_users target_user ON target_user.id::text = CASE l.target_type
+      WHEN 'user' THEN l.target_id
+      WHEN 'class_member' THEN split_part(l.target_id, ':', 2)
+    END
+    LEFT JOIN classes target_class ON l.target_type='class' AND target_class.id::text=l.target_id
     ${where}
-    ORDER BY l.created_at DESC
+    ORDER BY l.created_at DESC, l.id DESC
     LIMIT $${params.length - 1} OFFSET $${params.length}
   `, params);
 
@@ -212,6 +218,7 @@ async function listAudit(db: any, query: any) {
       target: `${row.target_type}:${row.target_id}`,
       targetType: row.target_type,
       targetId: row.target_id,
+      targetLabel: row.target_label,
       ipAddress: row.ip_address,
       before: row.before_json,
       after: row.after_json

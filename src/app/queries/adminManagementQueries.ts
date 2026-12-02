@@ -52,6 +52,7 @@ export interface AdminAuditLog {
   target: string;
   targetType?: string;
   targetId?: string;
+  targetLabel?: string | null;
   ipAddress: string;
   before?: unknown;
   after?: unknown;

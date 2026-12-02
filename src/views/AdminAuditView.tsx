@@ -26,6 +26,7 @@ import {
   useAdminUsersQuery
 } from '../app/queries/adminManagementQueries';
 import { useQueryClient } from '@tanstack/react-query';
+import { AdminAuditTimeline, auditActions } from './admin/AdminAuditTimeline';
 import { AdminUserImportModal } from './admin/AdminUserImportModal';
 import {
   ArrowPathIcon,
@@ -418,13 +419,6 @@ export const AdminAuditView: React.FC<AdminAuditViewProps> = ({ onNavigate: _onN
     { key: 'assignments', header: 'Nhiệm vụ', render: (item: AdminClass) => <span>{item.assignment_count || 0}</span> }
   ];
 
-  const auditColumns = [
-    { key: 'timestamp', header: 'Thời gian', render: (row: any) => <span className="whitespace-nowrap text-slate-500">{fmt(row.timestamp)}</span> },
-    { key: 'actor', header: 'Người thực hiện', render: (row: any) => <div><div className="font-medium text-slate-900">{row.actorName}</div><div className="text-slate-500">{row.actorEmail || row.actorRole}</div></div> },
-    { key: 'action', header: 'Thao tác', render: (row: any) => <span className="font-mono text-slate-800">{row.action}</span> },
-    { key: 'target', header: 'Đối tượng', render: (row: any) => <span className="text-slate-600">{row.target}</span> }
-  ];
-
   const stats = statsQuery.data?.stats;
 
   return (
@@ -565,12 +559,15 @@ export const AdminAuditView: React.FC<AdminAuditViewProps> = ({ onNavigate: _onN
           <FilterBar
             searchQuery={auditSearch}
             onSearchChange={setAuditSearch}
-            searchPlaceholder="Người thực hiện, thao tác, đối tượng..."
+            searchPlaceholder="Người thực hiện, mã thao tác hoặc mã lớp..."
             activeFilterCount={[auditAction, auditTarget].filter(Boolean).length}
             onResetFilters={() => { setAuditAction(''); setAuditTarget(''); }}
             filters={
               <>
-                <Input value={auditAction} onChange={e => setAuditAction(e.target.value)} placeholder="Mã thao tác" className="w-48" />
+                <select aria-label="Thao tác" className={selectClassName} value={auditAction} onChange={e => setAuditAction(e.target.value)}>
+                  <option value="">Mọi thao tác</option>
+                  {Object.entries(auditActions).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                </select>
                 <select className={selectClassName} value={auditTarget} onChange={e => setAuditTarget(e.target.value)}>
                   <option value="">Mọi đối tượng</option>
                   <option value="user">Tài khoản</option>
@@ -583,13 +580,7 @@ export const AdminAuditView: React.FC<AdminAuditViewProps> = ({ onNavigate: _onN
             }
           />
           <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-            <DataTable
-              columns={auditColumns}
-              data={logs}
-              keyExtractor={row => row.id}
-              isLoading={auditQuery.isLoading}
-              emptyMessage="Không có sự kiện phù hợp."
-            />
+            <AdminAuditTimeline logs={logs} isLoading={auditQuery.isLoading} />
             <Pagination
               currentPage={auditQuery.data?.pagination.page || 1}
               totalPages={auditQuery.data?.pagination.totalPages || 1}
